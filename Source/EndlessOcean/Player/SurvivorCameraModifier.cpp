@@ -1,6 +1,7 @@
 #include "SurvivorCameraModifier.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "FearComponent.h"
 #include "GameFramework/Character.h"
 #include "StaminaComponent.h"
 #include "SurvivorMovementComponent.h"
@@ -36,7 +37,11 @@ bool USurvivorCameraModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& In
 	{
 		CachedCharacter = Character;
 		CachedStamina = Character->FindComponentByClass<UStaminaComponent>();
+		CachedFear = Character->FindComponentByClass<UFearComponent>();
 	}
+
+	// 0 with no fear component, so a character without one gets the calm values.
+	const float FearAlpha = CachedFear.IsValid() ? CachedFear->GetFearNormalized() : 0.0f;
 
 	const UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
 	const USurvivorMovementComponent* SurvivorMovement = Cast<USurvivorMovementComponent>(Movement);
@@ -76,11 +81,31 @@ bool USurvivorCameraModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& In
 	{
 		// 1 at full stamina, 0 when empty.
 		const float StaminaAlpha = CachedStamina.IsValid() ? CachedStamina->GetStaminaNormalized() : 1.0f;
-		const float Rate = BreathingFrequency * FMath::Lerp(ExhaustedRateMultiplier, 1.0f, StaminaAlpha);
-		const float Depth = BreathingAmplitude * FMath::Lerp(ExhaustedAmplitudeMultiplier, 1.0f, StaminaAlpha);
+		const float Rate = BreathingFrequency * FMath::Lerp(ExhaustedRateMultiplier, 1.0f, StaminaAlpha)
+			* FMath::Lerp(1.0f, FearBreathRateMultiplier, FearAlpha);
+		const float Depth = BreathingAmplitude * FMath::Lerp(ExhaustedAmplitudeMultiplier, 1.0f, StaminaAlpha)
+			* FMath::Lerp(1.0f, FearBreathAmplitudeMultiplier, FearAlpha);
 
 		BreathPhase = FMath::Fmod(BreathPhase + DeltaTime * Rate * UE_TWO_PI, UE_TWO_PI);
 		LocalOffset.Z += FMath::Sin(BreathPhase) * Depth;
+	}
+
+	if (bEnableFearSway)
+	{
+		// Shape the response so low fear stays subtle, then blend the strength and speed between calm and terrified.
+		const float Shaped = FMath::Pow(FearAlpha, FearSwayExponent);
+		const float Angle = FMath::Lerp(CalmSwayAngle, TerrifiedSwayAngle, Shaped);
+		const float Frequency = FMath::Lerp(CalmSwayFrequency, TerrifiedSwayFrequency, Shaped);
+
+		// Advance a "noise clock" rather than multiplying world time by the frequency: changing the frequency then
+		// only changes how fast we move along the noise, instead of jumping to a different point in it.
+		FearSwayTime += DeltaTime * Frequency;
+
+		// Perlin noise gives a smooth, never-repeating wander. Each axis samples a different stretch of the noise
+		// (the offsets) so they don't move in lockstep. Its output is roughly -1 to 1.
+		RotationOffset.Pitch += FMath::PerlinNoise1D(FearSwayTime) * Angle;
+		RotationOffset.Yaw += FMath::PerlinNoise1D(FearSwayTime + 31.7f) * Angle;
+		RotationOffset.Roll += FMath::PerlinNoise1D(FearSwayTime + 73.3f) * Angle * SwayRollScale;
 	}
 
 	if (bEnableStrafeRoll)

@@ -39,7 +39,10 @@ public class EndlessOcean : ModuleRules
 			"EndlessOcean/Items/Weapons",
 			"EndlessOcean/Water",
 			"EndlessOcean/Health",
-			"EndlessOcean/Testing"
+			"EndlessOcean/Testing",
+			"EndlessOcean/Lighting",
+			"EndlessOcean/Fear",
+			"EndlessOcean/Openables"
 		});
 
 		// Uncomment if you are using Slate UI

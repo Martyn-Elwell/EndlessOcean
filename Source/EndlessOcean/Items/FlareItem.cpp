@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "ItemHolderComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "LightSourceComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -63,6 +64,8 @@ AFlareItem::AFlareItem()
 	Light->SetIntensityUnits(ELightUnits::Candelas);
 	Light->SetVisibility(false);
 	Light->SetCastShadows(true);
+
+	LightSource = CreateDefaultSubobject<ULightSourceComponent>(TEXT("LightSource"));
 
 	BurnAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("BurnAudio"));
 	BurnAudio->SetupAttachment(Mesh);

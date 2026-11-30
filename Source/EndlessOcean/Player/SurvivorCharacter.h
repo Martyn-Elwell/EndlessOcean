@@ -8,11 +8,14 @@ class UAmmoPouchComponent;
 class UBreathComponent;
 class UCameraComponent;
 class UDamageScreenEffectComponent;
+class UFearAudioComponent;
+class UFearComponent;
 class UHealthComponent;
 class UInputAction;
 class UInteractionComponent;
 class UInventoryComponent;
 class UItemHolderComponent;
+class UKeyringComponent;
 class UStaminaComponent;
 class USurvivorMovementComponent;
 struct FInputActionValue;
@@ -66,6 +69,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Survivor")
 	UBreathComponent* GetBreath() const { return Breath; }
 
+	UFUNCTION(BlueprintPure, Category="Survivor")
+	UFearComponent* GetFear() const { return Fear; }
+
+	UFUNCTION(BlueprintPure, Category="Survivor")
+	UFearAudioComponent* GetFearAudio() const { return FearAudio; }
+
+	UFUNCTION(BlueprintPure, Category="Survivor")
+	UKeyringComponent* GetKeyring() const { return Keyring; }
+
 protected:
 
 	virtual void PostInitializeComponents() override;
@@ -112,6 +124,18 @@ protected:
 	/** Spare ammunition (counted, not in inventory slots). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UAmmoPouchComponent> AmmoPouch;
+
+	/** Hidden fear meter: rises in the dark and near the monster. Drives camera sway and FearAudio. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UFearComponent> Fear;
+
+	/** Panting and desperate voice lines driven by Fear. Assign its sounds in the Blueprint once they exist. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UFearAudioComponent> FearAudio;
+
+	/** Collected door keys (counted, not in inventory slots). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UKeyringComponent> Keyring;
 
 	/** Shows damage and drowning as screen vignettes (there is no health bar). Assign its material in the Blueprint. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")

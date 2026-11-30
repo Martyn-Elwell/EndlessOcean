@@ -11,6 +11,7 @@
 #include "ItemHolderComponent.h"
 #include "StaminaComponent.h"
 #include "TimerManager.h"
+#include "TorchItem.h"
 
 void USurvivorHUDWidget::ObservePawn(APawn* Pawn)
 {
@@ -57,6 +58,7 @@ void USurvivorHUDWidget::ObservePawn(APawn* Pawn)
 	{
 		Pouch->OnAmmoChanged.AddDynamic(this, &USurvivorHUDWidget::HandlePouchChanged);
 		RefreshWeaponAmmo();
+		RefreshTorchStatus();
 	}
 
 	Breath = Pawn->FindComponentByClass<UBreathComponent>();
@@ -123,6 +125,7 @@ void USurvivorHUDWidget::StopObserving()
 		Pouch->OnAmmoChanged.RemoveDynamic(this, &USurvivorHUDWidget::HandlePouchChanged);
 	}
 	WatchFirearm(nullptr);
+	WatchTorch(nullptr);
 
 	Breath.Reset();
 	AmmoPouch.Reset();
@@ -192,6 +195,53 @@ void USurvivorHUDWidget::HandleFirearmAmmoChanged(AFirearmItem* Firearm, int32 L
 void USurvivorHUDWidget::HandlePouchChanged(FGameplayTag AmmoType, int32 NewCount)
 {
 	RefreshWeaponAmmo();
+	RefreshTorchStatus();
+}
+
+void USurvivorHUDWidget::WatchTorch(AHeldItem* Item)
+{
+	if (ATorchItem* Old = WatchedTorch.Get())
+	{
+		Old->OnEmittingChanged.RemoveDynamic(this, &USurvivorHUDWidget::HandleTorchFlagChanged);
+		Old->OnReloadChanged.RemoveDynamic(this, &USurvivorHUDWidget::HandleTorchFlagChanged);
+		Old->OnBatteryChanged.RemoveDynamic(this, &USurvivorHUDWidget::HandleTorchBatteryChanged);
+	}
+
+	WatchedTorch = Cast<ATorchItem>(Item);
+
+	if (ATorchItem* Torch = WatchedTorch.Get())
+	{
+		// One handler serves two delegates with the same signature: it only needs to know "something changed".
+		Torch->OnEmittingChanged.AddDynamic(this, &USurvivorHUDWidget::HandleTorchFlagChanged);
+		Torch->OnReloadChanged.AddDynamic(this, &USurvivorHUDWidget::HandleTorchFlagChanged);
+		Torch->OnBatteryChanged.AddDynamic(this, &USurvivorHUDWidget::HandleTorchBatteryChanged);
+	}
+
+	RefreshTorchStatus();
+}
+
+void USurvivorHUDWidget::HandleTorchFlagChanged(ATorchItem* Torch, bool bValue)
+{
+	RefreshTorchStatus();
+}
+
+void USurvivorHUDWidget::HandleTorchBatteryChanged(ATorchItem* Torch, float NormalizedCharge)
+{
+	RefreshTorchStatus();
+}
+
+void USurvivorHUDWidget::RefreshTorchStatus()
+{
+	const ATorchItem* Torch = WatchedTorch.Get();
+	if (!Torch)
+	{
+		OnTorchStatusChanged(false, false, 0.0f, 0, false);
+		return;
+	}
+
+	const UAmmoPouchComponent* Pouch = AmmoPouch.Get();
+	const int32 Spare = Pouch ? Pouch->GetCount(Torch->GetBatteryType()) : 0;
+	OnTorchStatusChanged(true, Torch->IsSwitchedOn(), Torch->GetChargeNormalized(), Spare, Torch->IsReloading());
 }
 
 void USurvivorHUDWidget::UpdateWeaponStatus()
@@ -236,6 +286,7 @@ void USurvivorHUDWidget::HandleHeldItemChanged(AHeldItem* NewItem, AHeldItem* Ol
 
 	RefreshFlareTimer();
 	WatchFirearm(NewItem);
+	WatchTorch(NewItem);
 
 	// The active slot changes with the held item, so refresh the slot highlight too.
 	HandleInventoryChanged();

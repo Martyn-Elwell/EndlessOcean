@@ -5,6 +5,7 @@
 #include "FlareItem.generated.h"
 
 class UAudioComponent;
+class ULightSourceComponent;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class USoundBase;
@@ -91,6 +92,10 @@ protected:
 	/** The flare's light. Off until lit. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UPointLightComponent> Light;
+
+	/** Lets the lighting system (fear meter, monster) know about this flare's light. Follows the light's visibility. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<ULightSourceComponent> LightSource;
 
 	/** Looping burn sound. Assign a looping Sound on this component in the Blueprint. Plays while lit. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")

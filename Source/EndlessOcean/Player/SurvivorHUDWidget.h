@@ -14,6 +14,7 @@ class UInteractionComponent;
 class UInventoryComponent;
 class UItemHolderComponent;
 class UStaminaComponent;
+class ATorchItem;
 
 /**
  * C++ base for the survivor HUD. It subscribes to the pawn's components and turns their delegates into simple
@@ -81,6 +82,13 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Survivor HUD")
 	void OnWeaponStatus(bool bVisible, float SpreadDegrees, float AimAlpha, bool bReloading, float ReloadProgress);
 
+	/**
+	 * State of the torch in hand. bVisible is false when no torch is held (hide the battery display).
+	 * Charge is 0 to 1; SpareBatteries is the matching count in the ammo pouch; bReloading is true during a battery swap.
+	 */
+	UFUNCTION(BlueprintImplementableEvent, Category="Survivor HUD")
+	void OnTorchStatusChanged(bool bVisible, bool bOn, float Charge, int32 SpareBatteries, bool bReloading);
+
 	/** How often the firearm status refreshes. */
 	UPROPERTY(EditAnywhere, Category="Survivor HUD", meta=(ClampMin=0.02, ClampMax=0.5, Units="s"))
 	float WeaponStatusInterval = 0.05f;
@@ -121,6 +129,19 @@ private:
 	UFUNCTION()
 	void HandlePouchChanged(FGameplayTag AmmoType, int32 NewCount);
 
+	/** Torch switched, lit/unlit, or started/finished a battery swap. */
+	UFUNCTION()
+	void HandleTorchFlagChanged(ATorchItem* Torch, bool bValue);
+
+	UFUNCTION()
+	void HandleTorchBatteryChanged(ATorchItem* Torch, float NormalizedCharge);
+
+	/** Starts following a new held item for the torch display (or stops, if it isn't a torch). */
+	void WatchTorch(AHeldItem* Item);
+
+	/** Pushes the held torch's status to Blueprint (or hides it). */
+	void RefreshTorchStatus();
+
 	/** Pushes the held firearm's ammo to Blueprint (or hides it). */
 	void RefreshWeaponAmmo();
 
@@ -148,6 +169,7 @@ private:
 	TWeakObjectPtr<UAmmoPouchComponent> AmmoPouch;
 	TWeakObjectPtr<AFlareItem> WatchedFlare;
 	TWeakObjectPtr<AFirearmItem> WatchedFirearm;
+	TWeakObjectPtr<ATorchItem> WatchedTorch;
 
 	FTimerHandle FlareTimer;
 	FTimerHandle WeaponTimer;

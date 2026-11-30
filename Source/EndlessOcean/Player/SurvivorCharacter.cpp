@@ -8,11 +8,14 @@
 #include "EndlessOcean.h"
 #include "EnhancedInputComponent.h"
 #include "FallDamageType.h"
+#include "FearAudioComponent.h"
+#include "FearComponent.h"
 #include "HealthComponent.h"
 #include "InputActionValue.h"
 #include "InteractionComponent.h"
 #include "InventoryComponent.h"
 #include "ItemHolderComponent.h"
+#include "KeyringComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "StaminaComponent.h"
 #include "SurvivorMovementComponent.h"
@@ -54,6 +57,9 @@ ASurvivorCharacter::ASurvivorCharacter(const FObjectInitializer& ObjectInitializ
 	Breath = CreateDefaultSubobject<UBreathComponent>(TEXT("Breath"));
 	AmmoPouch = CreateDefaultSubobject<UAmmoPouchComponent>(TEXT("AmmoPouch"));
 	DamageScreenEffect = CreateDefaultSubobject<UDamageScreenEffectComponent>(TEXT("DamageScreenEffect"));
+	Fear = CreateDefaultSubobject<UFearComponent>(TEXT("Fear"));
+	FearAudio = CreateDefaultSubobject<UFearAudioComponent>(TEXT("FearAudio"));
+	Keyring = CreateDefaultSubobject<UKeyringComponent>(TEXT("Keyring"));
 
 	// The inherited skeletal mesh is unused until the visual pass.
 	GetMesh()->SetOwnerNoSee(true);

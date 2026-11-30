@@ -5,11 +5,13 @@
 #include "SurvivorCameraModifier.generated.h"
 
 class ACharacter;
+class UFearComponent;
 class UStaminaComponent;
 
 /**
- * Makes the first-person camera feel heavy and vulnerable: head-bob, idle and exhausted breathing,
- * a roll when strafing, and look lag (the view trails the mouse slightly and leans into turns).
+ * Makes the first-person camera feel heavy and vulnerable: head-bob, idle, exhausted and frightened breathing,
+ * fear sway (a slow drift that grows with UFearComponent's fear), a roll when strafing, and look lag (the view
+ * trails the mouse slightly and leans into turns).
  *
  * Unreal runs camera modifiers on the PlayerCameraManager after it works out the base view each frame, so this
  * is the place for camera effects, rather than Tick on the character. Unity comparison: similar to a Cinemachine
@@ -22,7 +24,7 @@ class UStaminaComponent;
  * Category names have no spaces (HeadBob, not "Head Bob") because the PrioritizeCategories list is space-separated.
  * The Details panel still displays them as "Head Bob" etc.
  */
-UCLASS(Blueprintable, BlueprintType, PrioritizeCategories=(HeadBob, Breathing, StrafeRoll, LookLag))
+UCLASS(Blueprintable, BlueprintType, PrioritizeCategories=(HeadBob, Breathing, FearSway, StrafeRoll, LookLag))
 class ENDLESSOCEAN_API USurvivorCameraModifier : public UCameraModifier
 {
 	GENERATED_BODY()
@@ -96,6 +98,50 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Breathing", meta=(EditCondition="bEnableBreathing", ClampMin=1, ClampMax=10))
 	float ExhaustedRateMultiplier = 2.5f;
 
+	/** Breathing rate multiplier at full fear (blends from 1 at no fear). Stacks with the exhausted multiplier. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Breathing", meta=(EditCondition="bEnableBreathing", ClampMin=1, ClampMax=5))
+	float FearBreathRateMultiplier = 1.8f;
+
+	/** Breathing amplitude multiplier at full fear (blends from 1 at no fear). Stacks with the exhausted multiplier. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Breathing", meta=(EditCondition="bEnableBreathing", ClampMin=1, ClampMax=5))
+	float FearBreathAmplitudeMultiplier = 1.6f;
+
+	// --- Fear sway ---
+
+	/**
+	 * A slow, wandering drift of the view driven by UFearComponent. Tuned so it's imperceptible (but not zero) at no
+	 * fear, and noticeable without being disorienting at full fear.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway")
+	bool bEnableFearSway = true;
+
+	/** Pitch and yaw drift at no fear. Deliberately tiny: the view is never perfectly still, but nobody will notice. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0, ClampMax=1, Units="deg"))
+	float CalmSwayAngle = 0.03f;
+
+	/** Pitch and yaw drift at full fear. Around 1 degree is clearly felt; past ~2 starts to disorient. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0, ClampMax=5, Units="deg"))
+	float TerrifiedSwayAngle = 1.0f;
+
+	/** Roll drift at full fear, as a fraction of the pitch/yaw drift (roll is the most nauseating axis, so keep it lower). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0, ClampMax=2))
+	float SwayRollScale = 0.6f;
+
+	/** How fast the drift wanders at no fear. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0.01, ClampMax=2, Units="Hz"))
+	float CalmSwayFrequency = 0.12f;
+
+	/** How fast the drift wanders at full fear. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0.01, ClampMax=3, Units="Hz"))
+	float TerrifiedSwayFrequency = 0.45f;
+
+	/**
+	 * Shapes how sway grows with fear: fear raised to this power. Above 1 keeps low and medium fear subtle and saves
+	 * the strong sway for real terror; 1 is linear.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="FearSway", meta=(EditCondition="bEnableFearSway", ClampMin=0.25, ClampMax=4))
+	float FearSwayExponent = 1.5f;
+
 	// --- Strafe roll ---
 
 	/** Roll the camera when moving sideways. */
@@ -132,6 +178,9 @@ private:
 
 	float BobPhase = 0.0f;
 	float BreathPhase = 0.0f;
+
+	/** Noise time for the fear sway. Advances faster with fear, so the frequency changes without the drift jumping. */
+	float FearSwayTime = 0.0f;
 	float CurrentBobIntensity = 0.0f;
 	float CurrentSprintAlpha = 0.0f;
 	float CurrentStrafeRoll = 0.0f;
@@ -141,4 +190,5 @@ private:
 	/** Cached so we don't search components every frame. Re-found if the view target changes. */
 	TWeakObjectPtr<const ACharacter> CachedCharacter;
 	TWeakObjectPtr<const UStaminaComponent> CachedStamina;
+	TWeakObjectPtr<const UFearComponent> CachedFear;
 };
