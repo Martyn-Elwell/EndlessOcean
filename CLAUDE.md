@@ -102,6 +102,15 @@ this section always wins over anything else in this file.
   to `PublicIncludePaths` in `EndlessOcean.Build.cs`. One main class per file, with
   the file named after the class without its prefix (`OxygenComponent.h` for `UOxygenComponent`).
 
+### Demo scene
+
+- **`/Game/Maps/Lvl_DemoScene` shows off everything we've built.** Every new item, pickup,
+  interactable or other placeable gameplay actor gets at least one instance placed there, in its
+  own outliner folder and set up so it can be tried in play (for example, a locked door with its
+  key nearby). Adding it to the demo scene is part of finishing the feature, not a follow-up.
+- Changes to existing items that need new setup (a new mode, a new variant) are shown there too.
+- The demo scene is the editor startup map.
+
 ### Editing vs creating
 
 - **Creating new source files:** go ahead without asking.
