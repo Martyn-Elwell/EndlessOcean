@@ -104,7 +104,7 @@ this section always wins over anything else in this file.
 
 ### Demo scene
 
-- **`/Game/Maps/Lvl_DemoScene` shows off everything we've built.** Every new item, pickup,
+- **`/Game/Maps/Lvl_Demo` shows off everything we've built.** Every new item, pickup,
   interactable or other placeable gameplay actor gets at least one instance placed there, in its
   own outliner folder and set up so it can be tried in play (for example, a locked door with its
   key nearby). Adding it to the demo scene is part of finishing the feature, not a follow-up.
